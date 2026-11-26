@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ikrar dan Refleksi Musafir Cilik</title>
+    <!-- Menggunakan Tailwind CSS untuk penggayaan responsif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Menggunakan Tone.js untuk muzik latar dan kesan bunyi tanpa URL luar -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Font mesra kanak-kanak dari Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Penggayaan tersuai untuk suasana kartun 2D ceria dan warna pastel */
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 50%, #fce7f3 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        h1, h2, h3, .font-fredoka {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Butang bergaya 3D kartun yang besar dan mudah ditekan */
+        .btn-cartoon {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.15);
+            border: 3px solid rgba(255, 255, 255, 0.8);
+        }
+
+        .btn-cartoon:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 0 rgba(0, 0, 0, 0.15);
+        }
+
+        .btn-cartoon:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
+        }
+
+        /* Animasi terapung lembut untuk ilustrasi */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        /* Animasi pop-in untuk kad dan lencana */
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            70% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* Animasi bintang jatuh / meletup */
+        @keyframes starBurst {
+            0% { transform: translate(0, 0) scale(0.5) rotate(0deg); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(1.3) rotate(360deg); opacity: 0; }
+        }
+        .star-particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            animation: starBurst 1.2s ease-out forwards;
+        }
+
+        /* Sorotan baris ikrar semasa dibacakan */
+        .ikrar-line {
+            transition: all 0.3s ease;
+            border-radius: 12px;
+            padding: 6px 12px;
+        }
+        .ikrar-line.active-read {
+            background-color: #fef08a;
+            transform: scale(1.03);
+            font-weight: 800;
+            color: #1e3a8a;
+            box-shadow: 0 2px 8px rgba(250, 204, 21, 0.4);
+        }
+
+        /* Kad pilihan jawapan refleksi */
+        .option-card {
+            transition: all 0.2s ease;
+            border: 4px solid transparent;
+        }
+        .option-card:hover {
+            transform: scale(1.02);
+            border-color: #60a5fa;
+        }
+        .option-card.selected {
+            border-color: #22c55e;
+            background-color: #dcfce7;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between p-3 sm:p-6 text-slate-800">
+
+    <!-- Bar Atas: Tajuk & Kawalan Audio -->
+    <header class="w-full max-w-4xl bg-white/90 backdrop-blur-md rounded-3xl p-4 shadow-lg border-4 border-sky-200 flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-3">
+            <div class="w-12 h-12 bg-amber-300 rounded-2xl flex items-center justify-center text-2xl shadow-inner border-2 border-amber-400">
+                🚗
+            </div>
+            <div>
+                <span class="text-xs sm:text-sm font-bold uppercase tracking-wider text-sky-600 bg-sky-100 px-3 py-0.5 rounded-full">Pendidikan Islam Tahun 5</span>
+                <h1 class="text-lg sm:text-2xl font-bold text-slate-800 leading-tight mt-0.5">IKRAR DAN REFLEKSI MUSAFIR CILIK</h1>
+            </div>
+        </div>
+
+        <!-- Kawalan Audio (Muzik Latar & Kesan Bunyi) -->
+        <div class="flex items-center gap-2">
+            <button id="btn-toggle-music" onclick="toggleBackgroundMusic()" class="btn-cartoon bg-pink-200 hover:bg-pink-300 text-pink-900 font-bold px-3 py-2 rounded-2xl flex items-center gap-2 text-sm sm:text-base" title="Main/Henti Muzik Latar">
+                <span id="music-icon">🎵</span>
+                <span id="music-text" class="hidden sm:inline">Muzik: Tutup</span>
+            </button>
+            <button id="btn-toggle-sfx" onclick="toggleSoundEffects()" class="btn-cartoon bg-emerald-200 hover:bg-emerald-300 text-emerald-900 font-bold px-3 py-2 rounded-2xl flex items-center gap-2 text-sm sm:text-base" title="Main/Henti Kesan Bunyi">
+                <span id="sfx-icon">🔊</span>
+                <span id="sfx-text" class="hidden sm:inline">Bunyi: Buka</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Penunjuk Langkah (Progress Bar) -->
+    <div class="w-full max-w-4xl mb-4 px-2">
+        <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-slate-600 mb-1.5">
+            <span id="step-label-1" class="text-sky-700 bg-sky-200 px-3 py-1 rounded-full">1. Ikrar Kendiri</span>
+            <span id="step-label-2" class="opacity-60 px-3 py-1 rounded-full">2. Refleksi Diri</span>
+            <span id="step-label-3" class="opacity-60 px-3 py-1 rounded-full">3. Tahniah!</span>
+        </div>
+        <div class="w-full h-4 bg-white/80 rounded-full p-1 shadow-inner border border-sky-200">
+            <div id="progress-bar" class="h-full bg-gradient-to-r from-sky-400 via-emerald-400 to-amber-400 rounded-full transition-all duration-500" style="width: 33%;"></div>
+        </div>
+    </div>
+
+    <!-- KANDUNGAN UTAMA -->
+    <main class="w-full max-w-4xl flex-grow flex flex-col justify-center">
+
+        <!-- ========================================================= -->
+        <!-- BAHAGIAN 1: IKRAR KENDIRI – SAYA MUSAFIR BERADAB!         -->
+        <!-- ========================================================= -->
+        <section id="section-1" class="bg-white/95 rounded-3xl p-5 sm:p-8 shadow-xl border-4 border-amber-200 animate-pop">
+            <div class="text-center mb-4">
+                <span class="inline-block bg-amber-100 text-amber-800 font-bold px-4 py-1 rounded-full text-sm sm:text-base mb-2 border border-amber-300">
+                    BAHAGIAN 1: IKRAR KENDIRI
+                </span>
+                <h2 class="text-2xl sm:text-4xl font-bold text-sky-700">SAYA MUSAFIR BERADAB! ✋✨</h2>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                <!-- Ilustrasi Kartun 2D: Dua Kanak-kanak Muslim Berikrar -->
+                <div class="lg:col-span-5 flex flex-col items-center justify-center bg-gradient-to-b from-sky-100 to-emerald-100 rounded-3xl p-4 border-4 border-white shadow-md">
+                    <svg viewBox="0 0 360 280" class="w-full max-w-[300px] h-auto animate-float" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Awan Hiasan -->
+                        <circle cx="60" cy="50" r="20" fill="#ffffff" opacity="0.8"/>
+                        <circle cx="80" cy="45" r="25" fill="#ffffff" opacity="0.8"/>
+                        <circle cx="105" cy="52" r="18" fill="#ffffff" opacity="0.8"/>
+                        
+                        <circle cx="270" cy="45" r="18" fill="#ffffff" opacity="0.8"/>
+                        <circle cx="290" cy="40" r="22" fill="#ffffff" opacity="0.8"/>
+                        <circle cx="310" cy="48" r="16" fill="#ffffff" opacity="0.8"/>
+
+                        <!-- Bintang Comel -->
+                        <polygon points="180,20 185,32 198,32 188,40 191,52 180,45 169,52 172,40 162,32 175,32" fill="#facc15"/>
+
+                        <!-- KANAK-KANAK LELAKI (KIRI) -->
+                        <g transform="translate(35, 55)">
+                            <!-- Badan / Baju Melayu Pastel Biru -->
+                            <path d="M35,135 Q70,125 105,135 L115,215 L25,215 Z" fill="#38bdf8" stroke="#0284c7" stroke-width="3"/>
+                            <!-- Sampin Kuning -->
+                            <rect x="30" y="185" width="80" height="30" rx="5" fill="#fde047" stroke="#eab308" stroke-width="2"/>
+                            <!-- Tangan Kiri di Sisi -->
+                            <path d="M35,140 Q15,165 25,185" fill="none" stroke="#38bdf8" stroke-width="14" stroke-linecap="round"/>
+                            <circle cx="25" cy="187" r="8" fill="#fed7aa"/>
+                            <!-- Tangan Kanan Mengangkat Ikrar -->
+                            <path d="M105,140 Q125,115 120,85" fill="none" stroke="#38bdf8" stroke-width="14" stroke-linecap="round"/>
+                            <!-- Tapak Tangan Ikrar -->
+                            <g transform="translate(110, 62)">
+                                <rect x="2" y="10" width="16" height="16" rx="6" fill="#fed7aa" stroke="#fdba74" stroke-width="1.5"/>
+                                <line x1="4" y1="10" x2="4" y2="2" stroke="#fed7aa" stroke-width="3.5" stroke-linecap="round"/>
+                                <line x1="8" y1="10" x2="8" y2="0" stroke="#fed7aa" stroke-width="3.5" stroke-linecap="round"/>
+                                <line x1="12" y1="10" x2="12" y2="1" stroke="#fed7aa" stroke-width="3.5" stroke-linecap="round"/>
+                                <line x1="16" y1="11" x2="16" y2="4" stroke="#fed7aa" stroke-width="3.5" stroke-linecap="round"/>
+                            </g>
+                            <!-- Kepala -->
+                            <circle cx="70" cy="95" r="38" fill="#fed7aa" stroke="#fb923c" stroke-width="2"/>
+                            <!-- Songkok Hitam Comel -->
+                            <path d="M35,75 Q70,65 105,75 L100,48 Q70,42 40,48 Z" fill="#1e293b"/>
+                            <path d="M35,75 Q70,68 105,75" fill="none" stroke="#facc15" stroke-width="2"/>
+                            <!-- Mata & Senyuman Ceria -->
+                            <circle cx="57" cy="92" r="4.5" fill="#1e293b"/>
+                            <circle cx="58.5" cy="90.5" r="1.5" fill="#ffffff"/>
+                            <circle cx="83" cy="92" r="4.5" fill="#1e293b"/>
+                            <circle cx="84.5" cy="90.5" r="1.5" fill="#ffffff"/>
+                            <!-- Pipi Merah Jambu -->
+                            <ellipse cx="48" cy="102" rx="6" ry="3.5" fill="#fda4af" opacity="0.7"/>
+                            <ellipse cx="92" cy="102" rx="6" ry="3.5" fill="#fda4af" opacity="0.7"/>
+                            <!-- Mulut Tersenyum -->
+                            <path d="M60,106 Q70,118 80,106 Z" fill="#f43f5e"/>
+                        </g>
+
+                        <!-- KANAK-KANAK PEREMPUAN BERTUDUNG (KANAN) -->
+                        <g transform="translate(185, 55)">
+                            <!-- Tudung Merah Jambu Pastel -->
+                            <path d="M25,95 C25,45 115,45 115,95 C120,145 125,180 110,195 C85,205 55,205 30,195 C15,180 20,145 25,95 Z" fill="#f472b6" stroke="#db2777" stroke-width="3"/>
+                            <!-- Baju Kurung Pastel -->
+                            <path d="M38,165 L102,165 L110,215 L30,215 Z" fill="#fbcfe8" stroke="#f472b6" stroke-width="2"/>
+                            <!-- Tangan Kanan Mengangkat Ikrar -->
+                            <path d="M35,155 Q15,125 20,90" fill="none" stroke="#f472b6" stroke-width="14" stroke-linecap="round"/>
+                            <g transform="translate(10, 66)">
+                                <rect x="2" y="10" width="16" height="16" rx="6" fill="#fed7aa" stroke="#fdba74" stroke-width="1.5"/>
+                                <line x1="4" y1="10" x2="4" y2="2" stroke="#fed7aa" stroke-width="3.5" stroke-linecap="round"/>
+                                <line x1="8" y1="10" x2="8" y2="0" stroke="#fed7aa" stroke-width="3.5" stroke-linecap="round"/>
+                                <line x1="12" y1="10" x2="12" y2="1" stroke="#fed7aa" stroke-width="3.5" stroke-linecap="round"/>
+                                <line x1="16" y1="11" x2="16" y2="4" stroke="#fed7aa" stroke-width="3.5" stroke-linecap="round"/>
+                            </g>
+                            <!-- Tangan Kiri di Sisi -->
+                            <path d="M105,155 Q122,175 112,192" fill="none" stroke="#f472b6" stroke-width="14" stroke-linecap="round"/>
+                            <circle cx="112" cy="194" r="8" fill="#fed7aa"/>
+                            <!-- Muka -->
+                            <circle cx="70" cy="98" r="34" fill="#fed7aa"/>
+                            <!-- Reben Comel di Tudung -->
+                            <circle cx="102" cy="68" r="6" fill="#fde047"/>
+                            <!-- Mata & Senyuman -->
+                            <circle cx="58" cy="95" r="4.5" fill="#1e293b"/>
+                            <circle cx="59.5" cy="93.5" r="1.5" fill="#ffffff"/>
+                            <circle cx="82" cy="95" r="4.5" fill="#1e293b"/>
+                            <circle cx="83.5" cy="93.5" r="1.5" fill="#ffffff"/>
+                            <!-- Pipi -->
+                            <ellipse cx="49" cy="105" rx="6" ry="3.5" fill="#fb7185" opacity="0.7"/>
+                            <ellipse cx="91" cy="105" rx="6" ry="3.5" fill="#fb7185" opacity="0.7"/>
+                            <!-- Senyuman -->
+                            <path d="M61,109 Q70,119 79,109 Z" fill="#f43f5e"/>
+                        </g>
+
+                        <!-- Rumput Bawah -->
+                        <rect x="15" y="265" width="330" height="12" rx="6" fill="#86efac"/>
+                    </svg>
+                    <p class="text-center font-bold text-sky-800 text-sm sm:text-base mt-2">
+                        "Jom angkat tangan kanan dan baca ikrar bersama-sama!"
+                    </p>
+                </div>
+
+                <!-- Teks Ikrar Besar & Jelas -->
+                <div class="lg:col-span-7 bg-sky-50/90 rounded-3xl p-5 sm:p-6 border-3 border-sky-200 shadow-inner">
+                    <p id="ikrar-0" class="ikrar-line text-xl sm:text-2xl font-extrabold text-sky-900 mb-3">
+                        “Saya berjanji akan:
+                    </p>
+                    <ol class="space-y-2.5 text-lg sm:text-xl font-bold text-slate-800">
+                        <li id="ikrar-1" class="ikrar-line flex items-start gap-3">
+                            <span class="bg-amber-300 text-amber-950 w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-extrabold shadow-sm">1</span>
+                            <span>Membaca Bismillah sebelum menaiki kenderaan.</span>
+                        </li>
+                        <li id="ikrar-2" class="ikrar-line flex items-start gap-3">
+                            <span class="bg-emerald-300 text-emerald-950 w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-extrabold shadow-sm">2</span>
+                            <span>Membaca doa menaiki kenderaan.</span>
+                        </li>
+                        <li id="ikrar-3" class="ikrar-line flex items-start gap-3">
+                            <span class="bg-sky-300 text-sky-950 w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-extrabold shadow-sm">3</span>
+                            <span>Menjaga keselamatan diri.</span>
+                        </li>
+                        <li id="ikrar-4" class="ikrar-line flex items-start gap-3">
+                            <span class="bg-pink-300 text-pink-950 w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-extrabold shadow-sm">4</span>
+                            <span>Menjaga kebersihan kenderaan.</span>
+                        </li>
+                        <li id="ikrar-5" class="ikrar-line flex items-start gap-3">
+                            <span class="bg-purple-300 text-purple-950 w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-extrabold shadow-sm">5</span>
+                            <span>Menghormati orang lain.</span>
+                        </li>
+                    </ol>
+                    <p id="ikrar-6" class="ikrar-line text-xl sm:text-2xl font-extrabold text-sky-900 mt-4">
+                        Saya akan mengamalkan adab menaiki kenderaan dalam kehidupan seharian.”
+                    </p>
+                </div>
+            </div>
+
+            <!-- Butang Interaktif Bahagian 1 -->
+            <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-4">
+                <!-- Butang Dengar Ikrar -->
+                <button id="btn-dengar-ikrar" onclick="playIkrarAudio()" class="btn-cartoon w-full sm:w-auto bg-sky-400 hover:bg-sky-500 text-white text-xl sm:text-2xl font-extrabold px-8 py-4 rounded-3xl flex items-center justify-center gap-3">
+                    <span id="dengar-icon" class="text-3xl">🗣️</span>
+                    <span id="dengar-text">DENGAR IKRAR</span>
+                </button>
+
+                <!-- Butang Besar Saya Berjanji -->
+                <button id="btn-saya-berjanji" onclick="pledgePromise(event)" class="btn-cartoon w-full sm:w-auto bg-gradient-to-r from-emerald-400 to-green-500 hover:from-emerald-500 hover:to-green-600 text-white text-xl sm:text-2xl font-extrabold px-8 py-4 rounded-3xl flex items-center justify-center gap-3">
+                    <span class="text-3xl">🌟</span>
+                    <span>SAYA BERJANJI!</span>
+                </button>
+            </div>
+
+            <!-- Mesej Galakan Selepas Menekan "SAYA BERJANJI!" -->
+            <div id="pledge-feedback" class="hidden mt-6 bg-gradient-to-r from-amber-100 via-yellow-100 to-emerald-100 border-4 border-amber-300 rounded-3xl p-5 text-center animate-pop shadow-lg">
+                <div class="text-4xl mb-2">⭐⭐⭐</div>
+                <h3 class="text-2xl sm:text-3xl font-extrabold text-emerald-800 mb-3">
+                    “Alhamdulillah! Kamu berjanji untuk menjadi musafir yang beradab!”
+                </h3>
+                <button onclick="goToSection(2)" class="btn-cartoon bg-amber-400 hover:bg-amber-500 text-amber-950 text-xl font-extrabold px-8 py-3 rounded-2xl inline-flex items-center gap-2 mt-2">
+                    <span>Teruskan ke Refleksi</span>
+                    <span>➡️</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- BAHAGIAN 2: REFLEKSI – JOM NILAI DIRI SAYA!               -->
+        <!-- ========================================================= -->
+        <section id="section-2" class="hidden bg-white/95 rounded-3xl p-5 sm:p-8 shadow-xl border-4 border-pink-200 animate-pop">
+            <div class="text-center mb-6">
+                <span class="inline-block bg-pink-100 text-pink-800 font-bold px-4 py-1 rounded-full text-sm sm:text-base mb-2 border border-pink-300">
+                    BAHAGIAN 2: REFLEKSI KENDIRI
+                </span>
+                <h2 class="text-2xl sm:text-4xl font-bold text-pink-600">JOM NILAI DIRI SAYA! 💭💖</h2>
+                <p class="text-base sm:text-lg text-slate-600 font-semibold mt-1">
+                    Ini bukan ujian. Pilih jawapan yang menggambarkan diri kamu hari ini.
+                </p>
+            </div>
+
+            <!-- Paparan Soalan Refleksi (Satu demi satu supaya tidak padat dan mudah dibaca) -->
+            <div id="reflection-container" class="max-w-2xl mx-auto">
+                <!-- Indikator Soalan -->
+                <div class="flex justify-center gap-3 mb-5">
+                    <span id="q-dot-1" class="w-10 h-10 rounded-full bg-pink-500 text-white font-extrabold flex items-center justify-center text-lg shadow">1</span>
+                    <span id="q-dot-2" class="w-10 h-10 rounded-full bg-slate-200 text-slate-600 font-extrabold flex items-center justify-center text-lg">2</span>
+                    <span id="q-dot-3" class="w-10 h-10 rounded-full bg-slate-200 text-slate-600 font-extrabold flex items-center justify-center text-lg">3</span>
+                </div>
+
+                <!-- Kotak Soalan Dinamik -->
+                <div id="question-box" class="bg-sky-50 rounded-3xl p-6 border-4 border-sky-200 shadow-inner">
+                    <h3 id="question-title" class="text-2xl sm:text-3xl font-extrabold text-slate-800 text-center mb-6">
+                        <!-- Tajuk Soalan akan diisi oleh JS -->
+                    </h3>
+
+                    <!-- Pilihan Jawapan Bergambar & Butang Besar -->
+                    <div id="options-grid" class="grid grid-cols-1 gap-4">
+                        <!-- Pilihan akan diisi oleh JS -->
+                    </div>
+                </div>
+
+                <!-- Kotak Maklum Balas Positif -->
+                <div id="reflection-feedback" class="hidden mt-5 bg-emerald-100 border-4 border-emerald-300 rounded-3xl p-5 text-center animate-pop">
+                    <p id="feedback-emoji" class="text-4xl mb-1">🌟</p>
+                    <p id="feedback-text" class="text-xl sm:text-2xl font-extrabold text-emerald-900 mb-4">
+                        <!-- Mesej positif -->
+                    </p>
+                    <button id="btn-next-question" onclick="nextQuestion()" class="btn-cartoon bg-sky-500 hover:bg-sky-600 text-white text-xl font-extrabold px-8 py-3 rounded-2xl inline-flex items-center gap-2">
+                        <span id="next-q-text">Soalan Seterusnya</span>
+                        <span>➡️</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- BAHAGIAN 3: PENUTUP – TAHNIAH, MUSAFIR CILIK!             -->
+        <!-- ========================================================= -->
+        <section id="section-3" class="hidden bg-white/95 rounded-3xl p-5 sm:p-8 shadow-xl border-4 border-emerald-300 animate-pop text-center">
+            <span class="inline-block bg-emerald-100 text-emerald-800 font-bold px-4 py-1 rounded-full text-sm sm:text-base mb-2 border border-emerald-300">
+                BAHAGIAN 3: PENGHARGAAN
+            </span>
+            <h2 class="text-3xl sm:text-5xl font-extrabold text-amber-500 drop-shadow-sm mb-4">
+                TAHNIAH, MUSAFIR CILIK! 🎉
+            </h2>
+
+            <!-- Ilustrasi Kartun 2D: Dua Kanak-kanak Muslim Tersenyum di Sisi Kereta -->
+            <div class="max-w-lg mx-auto bg-gradient-to-b from-sky-100 via-blue-50 to-emerald-100 rounded-3xl p-4 border-4 border-white shadow-md mb-6">
+                <svg viewBox="0 0 460 240" class="w-full h-auto animate-float" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Matahari Ceria -->
+                    <circle cx="55" cy="45" r="24" fill="#fde047"/>
+                    <circle cx="55" cy="45" r="18" fill="#facc15"/>
+                    
+                    <!-- Awan -->
+                    <circle cx="360" cy="42" r="18" fill="#ffffff"/>
+                    <circle cx="382" cy="38" r="22" fill="#ffffff"/>
+                    <circle cx="404" cy="45" r="16" fill="#ffffff"/>
+
+                    <!-- KERETA COMEL PASTEL (SEBELAH KIRI/TENGAH) -->
+                    <g transform="translate(25, 65)">
+                        <!-- Badan Atas Kereta -->
+                        <path d="M55,65 L90,20 L185,20 L215,65 Z" fill="#60a5fa" stroke="#2563eb" stroke-width="3" stroke-linejoin="round"/>
+                        <!-- Tingkap Kereta -->
+                        <path d="M95,28 L135,28 L135,60 L68,60 Z" fill="#e0f2fe"/>
+                        <path d="M145,28 L180,28 L202,60 L145,60 Z" fill="#e0f2fe"/>
+                        <!-- Badan Bawah Kereta -->
+                        <rect x="20" y="62" width="225" height="58" rx="22" fill="#3b82f6" stroke="#1d4ed8" stroke-width="3"/>
+                        <!-- Jalur Hiasan Kuning -->
+                        <rect x="25" y="88" width="215" height="10" rx="5" fill="#fde047"/>
+                        <!-- Lampu Depan & Belakang -->
+                        <circle cx="28" cy="80" r="8" fill="#fef08a"/>
+                        <circle cx="237" cy="80" r="8" fill="#fda4af"/>
+                        <!-- Tayar Kereta -->
+                        <circle cx="75" cy="122" r="24" fill="#1e293b"/>
+                        <circle cx="75" cy="122" r="11" fill="#cbd5e1"/>
+                        <circle cx="190" cy="122" r="24" fill="#1e293b"/>
+                        <circle cx="190" cy="122" r="11" fill="#cbd5e1"/>
+                    </g>
+
+                    <!-- KANAK-KANAK LELAKI TERSENYUM (DI SISI KERETA) -->
+                    <g transform="translate(265, 65)">
+                        <path d="M25,105 Q50,98 75,105 L82,155 L18,155 Z" fill="#34d399" stroke="#059669" stroke-width="2.5"/>
+                        <circle cx="50" cy="72" r="28" fill="#fed7aa"/>
+                        <!-- Songkok -->
+                        <path d="M25,56 Q50,48 75,56 L72,36 Q50,32 28,36 Z" fill="#1e293b"/>
+                        <!-- Mata & Senyum -->
+                        <circle cx="41" cy="70" r="3.5" fill="#1e293b"/>
+                        <circle cx="59" cy="70" r="3.5" fill="#1e293b"/>
+                        <path d="M42,80 Q50,90 58,80 Z" fill="#f43f5e"/>
+                        <!-- Tangan Melambai -->
+                        <path d="M22,110 Q5,90 12,72" fill="none" stroke="#34d399" stroke-width="10" stroke-linecap="round"/>
+                        <circle cx="12" cy="70" r="6" fill="#fed7aa"/>
+                    </g>
+
+                    <!-- KANAK-KANAK PEREMPUAN BERTUDUNG TERSENYUM (DI SEBELAH KANAN) -->
+                    <g transform="translate(345, 65)">
+                        <!-- Tudung Kuning Pastel -->
+                        <path d="M18,72 C18,35 82,35 82,72 C86,110 88,135 78,145 C60,152 40,152 22,145 C12,135 14,110 18,72 Z" fill="#f472b6" stroke="#db2777" stroke-width="2.5"/>
+                        <circle cx="50" cy="74" r="25" fill="#fed7aa"/>
+                        <!-- Mata & Senyum -->
+                        <circle cx="42" cy="72" r="3.5" fill="#1e293b"/>
+                        <circle cx="58" cy="72" r="3.5" fill="#1e293b"/>
+                        <path d="M43,82 Q50,91 57,82 Z" fill="#f43f5e"/>
+                        <!-- Tangan Melambai -->
+                        <path d="M78,112 Q95,92 88,74" fill="none" stroke="#f472b6" stroke-width="10" stroke-linecap="round"/>
+                        <circle cx="88" cy="72" r="6" fill="#fed7aa"/>
+                    </g>
+
+                    <!-- Jalan Raya & Rumput -->
+                    <rect x="10" y="210" width="440" height="16" rx="8" fill="#86efac"/>
+                </svg>
+            </div>
+
+            <!-- Mesej Penghargaan -->
+            <div class="max-w-2xl mx-auto bg-amber-50 rounded-3xl p-5 sm:p-6 border-3 border-amber-200 mb-6">
+                <p class="text-xl sm:text-2xl font-bold text-slate-800 leading-relaxed">
+                    “Kamu telah belajar tentang adab menaiki kenderaan. Terus amalkan adab yang baik supaya perjalanan lebih selamat dan mendapat keredaan Allah SWT.”
+                </p>
+            </div>
+
+            <!-- Lencana Besar: SAYA MUSAFIR BERADAB! -->
+            <div class="inline-block bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-400 p-2 rounded-full shadow-xl border-4 border-white mb-6 transform hover:scale-105 transition-transform">
+                <div class="bg-white/95 rounded-full px-8 py-4 border-4 border-amber-400 flex items-center gap-3">
+                    <span class="text-3xl sm:text-4xl">🏅</span>
+                    <span class="text-xl sm:text-3xl font-extrabold text-amber-700 tracking-wide">
+                        SAYA MUSAFIR BERADAB!
+                    </span>
+                    <span class="text-3xl sm:text-4xl">🌟</span>
+                </div>
+            </div>
+
+            <!-- Butang Ulang Semula -->
+            <div>
+                <button onclick="restartApp()" class="btn-cartoon bg-sky-400 hover:bg-sky-500 text-white text-lg sm:text-xl font-extrabold px-8 py-3.5 rounded-2xl inline-flex items-center gap-2">
+                    <span>🔄</span>
+                    <span>Mula Semula Aktiviti</span>
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Pengaki Ringkas -->
+    <footer class="w-full max-w-4xl text-center text-xs sm:text-sm font-bold text-slate-500 mt-4">
+        Pendidikan Islam Tahun 5 • Adab Menaiki Kenderaan • Musafir Cilik Beradab
+    </footer>
+
+    <!-- SKRIP INTERAKTIF & AUDIO -->
+    <script>
+        // ==========================================
+        // 1. KEADAAN APLIKASI & DATA REFLEKSI
+        // ==========================================
+        let currentSection = 1;
+        let currentQuestionIndex = 0;
+        let sfxEnabled = true;
+        let bgMusicPlaying = false;
+        let bgLoop = null;
+        let bgSynth = null;
+        let isReadingIkrar = false;
+
+        // Data Soalan Refleksi (Bahagian 2)
+        const reflectionQuestions = [
+            {
+                id: 1,
+                question: "SOALAN 1: Apakah yang kamu pelajari hari ini?",
+                options: [
+                    {
+                        icon: "🚗",
+                        text: "Adab menaiki kenderaan.",
+                        isPrimary: true,
+                        feedbackEmoji: "🌟",
+                        feedback: "Bagus! Hari ini kita belajar tentang adab menaiki kenderaan supaya perjalanan kita selamat dan diberkati."
+                    },
+                    {
+                        icon: "🎮",
+                        text: "Cara bermain permainan.",
+                        isPrimary: false,
+                        feedbackEmoji: "🤗",
+                        feedback: "Terima kasih mencuba! Sebenarnya hari ini kita belajar tentang Adab Menaiki Kenderaan. Jom kita ingat sama-sama ya!"
+                    },
+                    {
+                        icon: "🌱",
+                        text: "Cara menjaga tumbuhan.",
+                        isPrimary: false,
+                        feedbackEmoji: "🤗",
+                        feedback: "Terima kasih mencuba! Hari ini tajuk kita ialah Adab Menaiki Kenderaan. Kamu hebat kerana berani mencuba!"
+                    }
+                ]
+            },
+            {
+                id: 2,
+                question: "SOALAN 2: Bolehkah kamu menyebut dua adab menaiki kenderaan?",
+                options: [
+                    {
+                        icon: "😊",
+                        text: "Ya, saya boleh!",
+                        isPrimary: true,
+                        feedbackEmoji: "👏",
+                        feedback: "Hebat! Contohnya membaca Bismillah dan membaca doa menaiki kenderaan. Teruskan usaha yang baik!"
+                    },
+                    {
+                        icon: "🙂",
+                        text: "Saya masih perlukan bantuan.",
+                        isPrimary: true,
+                        feedbackEmoji: "💛",
+                        feedback: "Tidak mengapa! Kamu boleh baca semula ikrar tadi bersama guru atau ibu bapa. Perlahan-lahan pasti boleh!"
+                    }
+                ]
+            },
+            {
+                id: 3,
+                question: "SOALAN 3: Adakah kamu akan mengamalkan adab menaiki kenderaan?",
+                options: [
+                    {
+                        icon: "❤️",
+                        text: "Ya, saya akan amalkan!",
+                        isPrimary: true,
+                        feedbackEmoji: "🎉",
+                        feedback: "Alhamdulillah! Allah SWT sangat sayang kepada murid yang sentiasa beradab mulia."
+                    },
+                    {
+                        icon: "🌱",
+                        text: "Saya akan cuba belajar lagi.",
+                        isPrimary: true,
+                        feedbackEmoji: "🌈",
+                        feedback: "Semangat yang sangat baik! Terus berlatih setiap hari apabila menaiki kereta, bas atau motosikal."
+                    }
+                ]
+            }
+        ];
+
+        // ==========================================
+        // 2. SISTEM AUDIO (TONE.JS & SPEECH SYNTHESIS)
+        // ==========================================
+        async function initAudio() {
+            if (Tone.context.state !== 'running') {
+                await Tone.start();
+            }
+        }
+
+        // Kesan bunyi apabila butang ditekan
+        async function playClickSound(type = 'pop') {
+            if (!sfxEnabled) return;
+            try {
+                await initAudio();
+                const synth = new Tone.Synth({
+                    oscillator: { type: 'sine' },
+                    envelope: { attack: 0.01, decay: 0.15, sustain: 0, release: 0.1 }
+                }).toDestination();
+                synth.volume.value = -8;
+
+                if (type === 'pop') {
+                    synth.triggerAttackRelease("C5", "16n");
+                } else if (type === 'success') {
+                    const now = Tone.now();
+                    synth.triggerAttackRelease("C5", "16n", now);
+                    synth.triggerAttackRelease("E5", "16n", now + 0.1);
+                    synth.triggerAttackRelease("G5", "16n", now + 0.2);
+                    synth.triggerAttackRelease("C6", "8n", now + 0.3);
+                } else if (type === 'gentle') {
+                    const now = Tone.now();
+                    synth.triggerAttackRelease("E5", "16n", now);
+                    synth.triggerAttackRelease("G5", "8n", now + 0.12);
+                }
+            } catch (e) {
+                console.log("Audio belum sedia:", e);
+            }
+        }
+
+        // Muzik latar lembut dan ceria menggunakan Tone.js
+        async function toggleBackgroundMusic() {
+            await initAudio();
+            const btnText = document.getElementById('music-text');
+            const btnIcon = document.getElementById('music-icon');
+
+            if (!bgMusicPlaying) {
+                if (!bgSynth) {
+                    bgSynth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: "triangle" },
+                        envelope: { attack: 0.08, decay: 0.3, sustain: 0.2, release: 0.8 }
+                    }).toDestination();
+                    bgSynth.volume.value = -18; // Lembut di latar belakang
+
+                    const melody = [
+                        "C4", "E4", "G4", "E4",
+                        "F4", "A4", "G4", "E4",
+                        "D4", "F4", "E4", "C4",
+                        "G3", "B3", "C4", null
+                    ];
+                    let step = 0;
+                    bgLoop = new Tone.Loop((time) => {
+                        const note = melody[step % melody.length];
+                        if (note) {
+                            bgSynth.triggerAttackRelease(note, "8n", time);
+                        }
+                        step++;
+                    }, "4n");
+                }
+                Tone.Transport.bpm.value = 105;
+                bgLoop.start(0);
+                Tone.Transport.start();
+                bgMusicPlaying = true;
+                btnIcon.textContent = "🎶";
+                btnText.textContent = "Muzik: Buka";
+                playClickSound('pop');
+            } else {
+                bgLoop.stop();
+                Tone.Transport.stop();
+                bgMusicPlaying = false;
+                btnIcon.textContent = "🎵";
+                btnText.textContent = "Muzik: Tutup";
+            }
+        }
+
+        // Kawalan hidup/mati kesan bunyi
+        function toggleSoundEffects() {
+            sfxEnabled = !sfxEnabled;
+            const btnIcon = document.getElementById('sfx-icon');
+            const btnText = document.getElementById('sfx-text');
+            if (sfxEnabled) {
+                btnIcon.textContent = "🔊";
+                btnText.textContent = "Bunyi: Buka";
+                playClickSound('pop');
+            } else {
+                btnIcon.textContent = "🔇";
+                btnText.textContent = "Bunyi: Tutup";
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                }
+            }
+        }
+
+        // ==========================================
+        // 3. BAHAGIAN 1: BACAAN IKRAR & ANIMASI BINTANG
+        // ==========================================
+        function playIkrarAudio() {
+            playClickSound('pop');
+            const btnText = document.getElementById('dengar-text');
+            const btnIcon = document.getElementById('dengar-icon');
+
+            // Jika sedang membaca, hentikan
+            if (isReadingIkrar) {
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                }
+                resetIkrarHighlight();
+                isReadingIkrar = false;
+                btnText.textContent = "DENGAR IKRAR";
+                btnIcon.textContent = "🗣️";
+                return;
+            }
+
+            const ikrarLines = [
+                { id: 'ikrar-0', text: "Saya berjanji akan:" },
+                { id: 'ikrar-1', text: "Satu. Membaca Bismillah sebelum menaiki kenderaan." },
+                { id: 'ikrar-2', text: "Dua. Membaca doa menaiki kenderaan." },
+                { id: 'ikrar-3', text: "Tiga. Menjaga keselamatan diri." },
+                { id: 'ikrar-4', text: "Empat. Menjaga kebersihan kenderaan." },
+                { id: 'ikrar-5', text: "Lima. Menghormati orang lain." },
+                { id: 'ikrar-6', text: "Saya akan mengamalkan adab menaiki kenderaan dalam kehidupan seharian." }
+            ];
+
+            isReadingIkrar = true;
+            btnText.textContent = "HENTI BACAAN";
+            btnIcon.textContent = "⏹️";
+
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                let index = 0;
+
+                function speakNextLine() {
+                    if (!isReadingIkrar || index >= ikrarLines.length) {
+                        resetIkrarHighlight();
+                        isReadingIkrar = false;
+                        btnText.textContent = "DENGAR IKRAR";
+                        btnIcon.textContent = "🗣️";
+                        return;
+                    }
+
+                    resetIkrarHighlight();
+                    const currentEl = document.getElementById(ikrarLines[index].id);
+                    if (currentEl) currentEl.classList.add('active-read');
+
+                    const utterance = new SpeechSynthesisUtterance(ikrarLines[index].text);
+                    // Tetapan suara Bahasa Melayu / Indonesia yang ceria (pitch tinggi sedikit seperti kanak-kanak)
+                    const voices = window.speechSynthesis.getVoices();
+                    const msVoice = voices.find(v => v.lang.includes('ms') || v.lang.includes('id'));
+                    if (msVoice) utterance.voice = msVoice;
+                    utterance.lang = 'ms-MY';
+                    utterance.pitch = 1.25; // Nada ceria kanak-kanak
+                    utterance.rate = 0.92;  // Jelas dan tidak terlalu laju
+
+                    utterance.onend = () => {
+                        index++;
+                        speakNextLine();
+                    };
+                    utterance.onerror = () => {
+                        index++;
+                        speakNextLine();
+                    };
+
+                    window.speechSynthesis.speak(utterance);
+                }
+
+                speakNextLine();
+            } else {
+                // Sandaran jika pelayar tidak menyokong SpeechSynthesis: sorot baris secara berurutan
+                let idx = 0;
+                const interval = setInterval(() => {
+                    if (!isReadingIkrar || idx >= ikrarLines.length) {
+                        clearInterval(interval);
+                        resetIkrarHighlight();
+                        isReadingIkrar = false;
+                        btnText.textContent = "DENGAR IKRAR";
+                        btnIcon.textContent = "🗣️";
+                        return;
+                    }
+                    resetIkrarHighlight();
+                    document.getElementById(ikrarLines[idx].id).classList.add('active-read');
+                    playClickSound('gentle');
+                    idx++;
+                }, 1800);
+            }
+        }
+
+        function resetIkrarHighlight() {
+            for (let i = 0; i <= 6; i++) {
+                const el = document.getElementById(`ikrar-${i}`);
+                if (el) el.classList.remove('active-read');
+            }
+        }
+
+        // Apabila butang "SAYA BERJANJI!" ditekan
+        function pledgePromise(event) {
+            playClickSound('success');
+            
+            // Hentikan bacaan jika masih berjalan
+            if (isReadingIkrar && 'speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                resetIkrarHighlight();
+                isReadingIkrar = false;
+                document.getElementById('dengar-text').textContent = "DENGAR IKRAR";
+                document.getElementById('dengar-icon').textContent = "🗣️";
+            }
+
+            // Cipta animasi bintang ceria di sekeliling skrin
+            spawnStars(event);
+
+            // Paparkan mesej galakan
+            const feedbackBox = document.getElementById('pledge-feedback');
+            feedbackBox.classList.remove('hidden');
+            feedbackBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+            // Bacakan mesej pujian secara suara lembut
+            if (sfxEnabled && 'speechSynthesis' in window) {
+                const utter = new SpeechSynthesisUtterance("Alhamdulillah! Kamu berjanji untuk menjadi musafir yang beradab!");
+                utter.lang = 'ms-MY';
+                utter.pitch = 1.2;
+                utter.rate = 0.95;
+                window.speechSynthesis.speak(utter);
+            }
+        }
+
+        // Fungsi menghasilkan partikel bintang
+        function spawnStars(event) {
+            const stars = ['⭐', '🌟', '✨', '💫'];
+            const originX = event ? event.clientX : window.innerWidth / 2;
+            const originY = event ? event.clientY : window.innerHeight / 2;
+
+            for (let i = 0; i < 24; i++) {
+                const star = document.createElement('div');
+                star.className = 'star-particle text-2xl sm:text-4xl';
+                star.textContent = stars[i % stars.length];
+                star.style.left = `${originX}px`;
+                star.style.top = `${originY}px`;
+
+                const angle = (Math.PI * 2 * i) / 24;
+                const distance = 80 + Math.random() * 180;
+                const tx = Math.cos(angle) * distance;
+                const ty = Math.sin(angle) * distance - 40;
+
+                star.style.setProperty('--tx', `${tx}px`);
+                star.style.setProperty('--ty', `${ty}px`);
+
+                document.body.appendChild(star);
+                setTimeout(() => star.remove(), 1200);
+            }
+        }
+
+        // ==========================================
+        // 4. NAVIGASI ANTARA BAHAGIAN
+        // ==========================================
+        function goToSection(sectionNum) {
+            playClickSound('pop');
+            currentSection = sectionNum;
+
+            // Sembunyikan semua bahagian
+            document.getElementById('section-1').classList.add('hidden');
+            document.getElementById('section-2').classList.add('hidden');
+            document.getElementById('section-3').classList.add('hidden');
+
+            // Paparkan bahagian dipilih
+            document.getElementById(`section-${sectionNum}`).classList.remove('hidden');
+
+            // Kemas kini penunjuk kemajuan
+            const progressBar = document.getElementById('progress-bar');
+            const l1 = document.getElementById('step-label-1');
+            const l2 = document.getElementById('step-label-2');
+            const l3 = document.getElementById('step-label-3');
+
+            [l1, l2, l3].forEach(el => {
+                el.classList.remove('text-sky-700', 'bg-sky-200', 'text-pink-700', 'bg-pink-200', 'text-emerald-700', 'bg-emerald-200');
+                el.classList.add('opacity-60');
+            });
+
+            if (sectionNum === 1) {
+                progressBar.style.width = '33%';
+                l1.classList.remove('opacity-60');
+                l1.classList.add('text-sky-700', 'bg-sky-200');
+            } else if (sectionNum === 2) {
+                progressBar.style.width = '66%';
+                l2.classList.remove('opacity-60');
+                l2.classList.add('text-pink-700', 'bg-pink-200');
+                currentQuestionIndex = 0;
+                renderQuestion();
+            } else if (sectionNum === 3) {
+                progressBar.style.width = '100%';
+                l3.classList.remove('opacity-60');
+                l3.classList.add('text-emerald-700', 'bg-emerald-200');
+                playClickSound('success');
+                spawnStars(null);
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ==========================================
+        // 5. BAHAGIAN 2: LOGIK REFLEKSI KENDIRI
+        // ==========================================
+        function renderQuestion() {
+            const qData = reflectionQuestions[currentQuestionIndex];
+            document.getElementById('question-title').textContent = qData.question;
+            document.getElementById('reflection-feedback').classList.add('hidden');
+
+            // Kemas kini titik nombor soalan
+            for (let i = 1; i <= 3; i++) {
+                const dot = document.getElementById(`q-dot-${i}`);
+                if (i - 1 === currentQuestionIndex) {
+                    dot.className = "w-11 h-11 rounded-full bg-pink-500 text-white font-extrabold flex items-center justify-center text-xl shadow-md scale-110 transition-all";
+                } else if (i - 1 < currentQuestionIndex) {
+                    dot.className = "w-10 h-10 rounded-full bg-emerald-400 text-white font-extrabold flex items-center justify-center text-lg";
+                } else {
+                    dot.className = "w-10 h-10 rounded-full bg-slate-200 text-slate-600 font-extrabold flex items-center justify-center text-lg";
+                }
+            }
+
+            const optionsGrid = document.getElementById('options-grid');
+            optionsGrid.innerHTML = '';
+
+            qData.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "option-card btn-cartoon bg-white hover:bg-amber-50 p-4 sm:p-5 rounded-2xl flex items-center gap-4 text-left w-full shadow-md";
+                btn.onclick = (e) => selectOption(idx, btn, e);
+                btn.innerHTML = `
+                    <span class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-sky-100 flex items-center justify-center text-3xl sm:text-4xl shrink-0 border-2 border-sky-200">
+                        ${opt.icon}
+                    </span>
+                    <span class="text-xl sm:text-2xl font-extrabold text-slate-800">
+                        ${opt.text}
+                    </span>
+                `;
+                optionsGrid.appendChild(btn);
+            });
+        }
+
+        function selectOption(optionIdx, btnElement, event) {
+            playClickSound('gentle');
+            spawnStars(event);
+
+            // Tandakan pilihan yang ditekan
+            const allCards = document.querySelectorAll('.option-card');
+            allCards.forEach(card => card.classList.remove('selected'));
+            btnElement.classList.add('selected');
+
+            // Paparkan maklum balas positif tanpa memarahi murid
+            const qData = reflectionQuestions[currentQuestionIndex];
+            const selectedOpt = qData.options[optionIdx];
+
+            document.getElementById('feedback-emoji').textContent = selectedOpt.feedbackEmoji;
+            document.getElementById('feedback-text').textContent = selectedOpt.feedback;
+
+            const nextBtnText = document.getElementById('next-q-text');
+            if (currentQuestionIndex < reflectionQuestions.length - 1) {
+                nextBtnText.textContent = "Soalan Seterusnya";
+            } else {
+                nextBtnText.textContent = "Lihat Penghargaan Saya!";
+            }
+
+            const feedbackEl = document.getElementById('reflection-feedback');
+            feedbackEl.classList.remove('hidden');
+            feedbackEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function nextQuestion() {
+            playClickSound('pop');
+            if (currentQuestionIndex < reflectionQuestions.length - 1) {
+                currentQuestionIndex++;
+                renderQuestion();
+            } else {
+                goToSection(3);
+            }
+        }
+
+        // ==========================================
+        // 6. MULA SEMULA AKTIVITI
+        // ==========================================
+        function restartApp() {
+            playClickSound('pop');
+            document.getElementById('pledge-feedback').classList.add('hidden');
+            currentQuestionIndex = 0;
+            goToSection(1);
+        }
+
+        // Muatkan senarai suara awal jika disokong oleh pelayar
+        window.onload = function() {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.getVoices();
+            }
+        };
+    </script>
+</body>
+</html>
